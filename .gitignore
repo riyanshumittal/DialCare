@@ -1,0 +1,29 @@
+# Python
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Backend secrets + runtime data
+backend/.env
+backend/data/*.db
+backend/data/*.db-*
+backend/data/*.sqlite*
+!backend/data/.gitkeep
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env*.local
+frontend/npm-debug.log*
+
+# Local vector index built by backend/ingest.py from official sources
+data/chroma/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

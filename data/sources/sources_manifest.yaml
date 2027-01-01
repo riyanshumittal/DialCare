@@ -1,0 +1,89 @@
+# Official first-aid source manifest for FirstAid Voice.
+#
+# This folder is the ONLY corpus the guidance engine may cite. Download the
+# official files listed below into this folder using each entry's `file` name,
+# pin their SHA-256, then run `backend/ingest.py` (see README.md in this folder).
+#
+# Fields per enabled source:
+#   id         stable slug used in chunk ids and Chroma metadata (required)
+#   title      official document title (required)
+#   publisher  issuing body (required)
+#   url        official landing page or official file URL (required)
+#   published  publication / revision year or "n.d." (required; be accurate)
+#   language   language code of the document, e.g. en / hi (required)
+#   file       path relative to this folder (required)
+#   format     pdf | html | txt | md (optional; inferred from file suffix)
+#   sha256     64-hex SHA-256 of the downloaded file; null until pinned
+#   enabled    false to exclude an entry without deleting it (default true)
+#   notes      download / edition guidance (optional)
+#
+# SHA-256 policy: download only from the official publisher, verify the file,
+# then replace `sha256: null` with the hash printed by `ingest.py` (or run
+# `Get-FileHash <file> -Algorithm SHA256`). Ingestion fails on a pinned mismatch.
+# Do not add blogs, social posts, commercial pages, or AI-generated notes.
+
+version: 1
+sources:
+  - id: who-bec-2018
+    title: "WHO-ICRC Basic Emergency Care: approach to the acutely ill and injured"
+    publisher: "World Health Organization and International Committee of the Red Cross"
+    url: "https://www.who.int/publications/i/item/9789241513081"
+    published: "2018"
+    language: en
+    file: "who-bec-2018.pdf"
+    format: pdf
+    sha256: "51e5000a8f268d67f28a8206e7b8a35ba7877bec0b45e28084970b074e00043e"
+    enabled: true
+    notes: "Download the full official PDF from the WHO publication page (WHO IRIS also hosts it)."
+
+  - id: who-snakebites-2016
+    title: "Guidelines for the management of snakebites, 2nd edition"
+    publisher: "World Health Organization, Regional Office for South-East Asia"
+    url: "https://www.who.int/publications/i/item/9789290225300"
+    published: "2016"
+    language: en
+    file: "who-snakebites-2016.pdf"
+    format: pdf
+    sha256: "6743bfcbf6ed27612bf2e81b1e7829b3755e0b3af6bdcc17c34827f557b14373"
+    enabled: true
+    notes: "Download the full official PDF from the WHO publication page. Relevant to India and South-East Asia."
+
+  - id: ndma-heatwave
+    title: "National Guidelines for Prevention and Management of Heat-Wave"
+    publisher: "National Disaster Management Authority (NDMA), Government of India"
+    url: "https://ndma.gov.in/sites/default/files/PDF/Guidelines/heatwaveguidelines.pdf"
+    published: "n.d."
+    language: en
+    file: "ndma-heatwave-guidelines.pdf"
+    format: pdf
+    sha256: "31bc3b755d77f389d3d8399797165b38544d5ae9532385931fc3a75ace32c7d2"
+    enabled: true
+    notes: "Direct official NDMA PDF (large file, about 22 MB). Confirm the edition year on the cover after download and update `published` before pinning `sha256`."
+
+  # -------------------------------------------------------------------------
+  # Disabled until a direct, verifiable official document is identified.
+  # -------------------------------------------------------------------------
+
+  - id: ircs-first-aid
+    title: "Indian Red Cross Society — First Aid programme materials"
+    publisher: "Indian Red Cross Society"
+    url: "https://indianredcross.org/program/firstaid/"
+    published: "n.d."
+    language: en
+    file: "ircs-first-aid-manual.pdf"
+    format: pdf
+    sha256: null
+    enabled: false
+    notes: "Checked Dec 2026: the programme page linked no direct official first-aid manual PDF. If IRCS publishes one, download it, set `url` to the verified official PDF link, record the edition/year, pin `sha256`, and enable."
+
+  - id: erss-112
+    title: "Emergency Response Support System (ERSS) — 112 public guidance"
+    publisher: "Emergency Response Support System, Government of India"
+    url: "https://112.gov.in/"
+    published: "n.d."
+    language: en
+    file: "erss-112-guidance.pdf"
+    format: pdf
+    sha256: null
+    enabled: false
+    notes: "Checked Dec 2026: 112.gov.in is a JavaScript app whose saved HTML contains no substantive guidance text. If an official ERSS/NHM PDF is published, set `url` to it, download it as this file, record the year, pin `sha256`, and enable."

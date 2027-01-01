@@ -1,0 +1,21 @@
+{
+  "code": "en",
+  "name": "English",
+  "native_name": "English",
+  "speech_lang": "en-IN",
+  "phrases": {
+    "listening": "Language selected: English. Please tell me the problem in one or two sentences. Do not share your name, phone number, or address.",
+    "next_step_none": "There are no more steps for this answer. If this is an emergency, call 108 or 112 now. Press 3 to describe a new problem, or press hash to end the call.",
+    "please_describe_first": "Please tell me the problem first. Then press 1 for the next step.",
+    "new_problem": "Please tell me the new problem. Do not share your name, phone number, or address.",
+    "emergency_numbers": "Emergency numbers. Ambulance: 108. All emergencies: 112. Press 2 to repeat.",
+    "goodbye": "Ending the call. If this is an emergency, call 108 or 112 now. Goodbye.",
+    "unused_key": "That key is not used during a call. Press 2 to repeat, or press hash to end the call.",
+    "not_understood_retry": "I could not hear that clearly. Please say your problem again in one or two sentences.",
+    "service_fallback": "I cannot answer safely right now. If this is an emergency, call 108 or 112 now, or go to the nearest clinic. Please try again.",
+    "red_flag_escalation": "This may be an emergency. Call 108 or 112 now. Do not wait. Stay with the person and follow the emergency operator's instructions. Press 2 to hear the emergency numbers.",
+    "no_source_fallback": "I do not have an official source for this problem, so I cannot give first aid steps safely. If this is an emergency, call 108 or 112 now, or go to the nearest clinic. Press 3 to describe a new problem.",
+    "grounding_fallback": "I could not verify an answer against official sources, so I will not guess. If this is an emergency, call 108 or 112 now, or go to the nearest clinic. Press 3 to describe a new problem.",
+    "avoid_prefix": "What not to do."
+  }
+}
