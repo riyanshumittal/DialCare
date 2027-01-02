@@ -1,4 +1,4 @@
-"""FastAPI entry point for FirstAid Voice.
+"""FastAPI entry point for DialCare.
 
 Run locally from backend/:
     uvicorn app.main:app --reload --port 8000
@@ -65,7 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app = FastAPI(
-        title="FirstAid Voice API",
+        title="DialCare API",
         version="0.3.0",
         description=(
             "Voice-first first aid assistant for low-internet areas in India. "
@@ -102,7 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/", tags=["meta"])
     async def root() -> dict[str, str]:
         return {
-            "service": "FirstAid Voice API",
+            "service": "DialCare API",
             "phase": settings.phase,
             "docs": "/docs",
             "health": "/api/health",

@@ -1,4 +1,4 @@
-# Official first-aid source manifest for FirstAid Voice.
+# Official first-aid source manifest for DialCare.
 #
 # This folder is the ONLY corpus the guidance engine may cite. Download the
 # official files listed below into this folder using each entry's `file` name,

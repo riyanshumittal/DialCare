@@ -1,4 +1,4 @@
-# FirstAid Voice — 5-scenario demo script
+# DialCare — 5-scenario demo script
 
 Run both servers (see README Quick start) and open two tabs:
 `http://localhost:3000/` (keypad) and `http://localhost:3000/dashboard` (auto-refreshes every 2 s).

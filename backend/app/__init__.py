@@ -1,1 +1,1 @@
-"""FirstAid Voice backend application package."""
+"""DialCare backend application package."""

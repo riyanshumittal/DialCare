@@ -1,4 +1,4 @@
-"""Call session state machine and orchestration for FirstAid Voice.
+"""Call session state machine and orchestration for DialCare.
 
 The service owns in-memory sessions, talks to the speech adapters and the
 guidance pipeline, and writes every meaningful state change to SQLite. It

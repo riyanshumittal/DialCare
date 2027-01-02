@@ -1,1 +1,1 @@
-"""Backend tests for FirstAid Voice."""
+"""Backend tests for DialCare."""

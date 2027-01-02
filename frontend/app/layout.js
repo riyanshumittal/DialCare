@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const metadata = {
   title: {
-    default: "FirstAid Voice — First aid, by voice",
-    template: "%s · FirstAid Voice",
+    default: "DialCare — First aid, by voice",
+    template: "%s · DialCare",
   },
   description:
     "Voice-first first aid guidance for low-internet areas in India. First aid guidance only — not a doctor. For emergencies, call 108 or 112.",
@@ -22,12 +22,12 @@ export default function RootLayout({ children }) {
       <body>
         <div className="site-shell">
           <header className="site-header">
-            <Link href="/" className="brand" aria-label="FirstAid Voice home">
+            <Link href="/" className="brand" aria-label="DialCare home">
               <span className="brand-mark" aria-hidden="true">
                 <span className="brand-dot" />
               </span>
               <span className="brand-text">
-                <span className="brand-name">FirstAid Voice</span>
+                <span className="brand-name">DialCare</span>
                 <span className="brand-sub">First aid, by voice</span>
               </span>
             </Link>

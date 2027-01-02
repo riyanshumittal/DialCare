@@ -244,7 +244,7 @@ export default function PhoneConsole() {
           id: nextMessageId(),
           role: "bot",
           text: snapshot.speech.text,
-          meta: `FirstAid Voice · ${speechLanguageName(snapshot, health)}`,
+          meta: `DialCare · ${speechLanguageName(snapshot, health)}`,
         });
       }
       if (snapshot.state === "ended") {
@@ -547,7 +547,7 @@ export default function PhoneConsole() {
   };
 
   const timeLabel = formatClock(seconds);
-  const displayMain = dialed || "FirstAid Voice";
+  const displayMain = dialed || "DialCare";
   let displayStatus = "Demo line · Ready to call";
   if (active) {
     displayStatus = languageChosen
@@ -598,11 +598,11 @@ export default function PhoneConsole() {
 
   return (
     <div className={styles.console}>
-      <section className={styles.phoneCard} aria-label="FirstAid Voice dial pad">
+      <section className={styles.phoneCard} aria-label="DialCare dial pad">
         <div className={styles.phoneTop}>
           <span className={styles.phoneBrand}>
             <i className={styles.phoneBrandDot} aria-hidden="true" />
-            FirstAid Voice
+            DialCare
           </span>
           <span
             className={`${styles.phoneMode} ${healthFailed ? styles.phoneModeOffline : ""}`}

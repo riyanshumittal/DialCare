@@ -1,4 +1,4 @@
-"""Environment-driven settings for FirstAid Voice."""
+"""Environment-driven settings for DialCare."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def _int_env(name: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
-    service_name: str = "FirstAid Voice"
+    service_name: str = "DialCare"
     phase: str = PHASE
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     database_path: Path = BACKEND_DIR / "data" / "firstaid.db"

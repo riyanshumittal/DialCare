@@ -34,7 +34,7 @@ def test_health_reports_phase_providers_languages_and_cors(client):
 
     data = response.json()
     assert data["status"] == "ok"
-    assert data["service"] == "FirstAid Voice"
+    assert data["service"] == "DialCare"
     assert data["phase"] == "phase-4"
     assert data["providers"]["stt"] == {"configured": "mock", "active": "mock-typed"}
     assert data["providers"]["tts"] == {

@@ -1,4 +1,4 @@
-# FirstAid Voice
+# DialCare
 
 Voice-first first-aid assistant for low-internet areas in India. A caller presses a
 phone-style keypad on the web, picks a language, and hears short first-aid guidance in

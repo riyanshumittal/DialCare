@@ -160,7 +160,7 @@ class LanguageCatalog:
             f"For {pack.name}, press {digit}." for digit, pack in self._keypad.items()
         )
         return (
-            "Welcome to FirstAid Voice. I give first aid guidance only. "
+            "Welcome to DialCare. I give first aid guidance only. "
             "I am not a doctor, and this is not a diagnosis. "
             "If this is an emergency, call 108 or 112 now. "
             f"{options} To end the call, press hash."

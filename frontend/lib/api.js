@@ -19,7 +19,7 @@ async function apiFetch(path, options = {}) {
     });
   } catch {
     throw new Error(
-      "Cannot reach the FirstAid Voice server. Check that the FastAPI server is running on port 8000."
+      "Cannot reach the DialCare server. Check that the FastAPI server is running on port 8000."
     );
   }
 
