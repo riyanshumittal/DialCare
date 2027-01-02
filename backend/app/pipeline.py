@@ -12,9 +12,9 @@ The order is fixed and safety-first:
    configured similarity threshold. No hits at or above the threshold, an
    unavailable index, or an empty query all lead to ``no_source_fallback``.
 4. **Grounded answer generation** - the LLM sees only the retrieved excerpts
-   (plus the transcript as untrusted data) and must return 2-3 steps and a
-   "what NOT to do" section, each with excerpt citations and verbatim evidence
-   quotes (``llm_fallback`` on failure).
+   (plus the transcript as untrusted data) and must return 2-3 steps and an
+   optional 0-3 item "what NOT to do" section, each with excerpt citations and
+   verbatim evidence quotes (``llm_fallback`` on failure).
 5. **Grounding check** - deterministic validation of structure, citations,
    verbatim evidence, numbers, language/script, and forbidden content
    (medicine names, doses, diagnoses). Failure returns ``grounding_fallback``;
@@ -144,6 +144,19 @@ class GroundedGuidancePipeline(GuidancePipeline):
         scores = [round(float(c.score), 4) for c in (chunks or [])]
         return max(scores) if scores else None
 
+    @staticmethod
+    def _list_shape(value: Any) -> str:
+        if isinstance(value, list):
+            return str(len(value))
+        return "missing" if value is None else type(value).__name__
+
+    def _retrieval_backend(self) -> str:
+        embedder = getattr(self._retriever, "embedder_name", "")
+        fallback = bool(getattr(self._retriever, "embedder_is_fallback", False))
+        if embedder:
+            return f"{embedder}{'(fallback)' if fallback else ''}"
+        return self._retriever.name
+
     async def _extract_plan(self, pack: LanguagePack, transcript: str):
         system, user = build_extraction_prompt(transcript=transcript, language=pack.code)
         data = await self._llm.generate_json(system=system, user=user, max_tokens=300)
@@ -218,7 +231,9 @@ class GroundedGuidancePipeline(GuidancePipeline):
                 pack, "no_source_fallback", GUIDANCE_MODE_NO_SOURCE, reason=exc.code
             )
 
+        retrieved_count = len(chunks or [])
         top_score = self._top_score(chunks)
+        backend = self._retrieval_backend()
         relevant: list[RetrievedChunk] = []
         seen_ids: set[str] = set()
         for chunk in chunks or []:
@@ -230,9 +245,25 @@ class GroundedGuidancePipeline(GuidancePipeline):
             relevant.append(chunk)
             if len(relevant) >= self._top_k:
                 break
+        logger.info(
+            "Retrieval count=%d relevant=%d top_score=%s min_score=%.3f "
+            "embedder=%s language=%s.",
+            retrieved_count,
+            len(relevant),
+            top_score,
+            self._min_score,
+            backend,
+            language,
+        )
         if not relevant:
             logger.info(
-                "No retrieved source above threshold (language=%s); escalating.", language
+                "No retrieved source above threshold (language=%s, retrieval_count=%d, "
+                "top_score=%s, min_score=%.3f, embedder=%s); escalating.",
+                language,
+                retrieved_count,
+                top_score,
+                self._min_score,
+                backend,
             )
             return self._fallback(
                 pack,
@@ -256,7 +287,13 @@ class GroundedGuidancePipeline(GuidancePipeline):
             data = await self._llm.generate_json(system=system, user=user, max_tokens=1400)
         except LLMError as exc:
             logger.warning(
-                "LLM answer generation failed (%s) language=%s.", exc.code, language
+                "LLM answer generation failed (%s) language=%s retrieval_count=%d "
+                "top_score=%s embedder=%s.",
+                exc.code,
+                language,
+                len(relevant),
+                top_score,
+                backend,
             )
             return self._fallback(
                 pack,
@@ -270,8 +307,19 @@ class GroundedGuidancePipeline(GuidancePipeline):
         try:
             verdict = validate_answer(data, excerpts=excerpt_map, language=language)
         except GroundingError as exc:
+            steps_shape = self._list_shape(data.get("steps"))
+            avoid_shape = self._list_shape(data.get("avoid"))
             logger.warning(
-                "Grounding check rejected answer (%s) language=%s.", exc.code, language
+                "Grounding check rejected draft reason=%s detail=%s language=%s "
+                "retrieval_count=%d top_score=%s embedder=%s steps=%s avoid=%s.",
+                exc.code,
+                str(exc),
+                language,
+                len(relevant),
+                top_score,
+                backend,
+                steps_shape,
+                avoid_shape,
             )
             return self._fallback(
                 pack,
@@ -285,8 +333,12 @@ class GroundedGuidancePipeline(GuidancePipeline):
 
         if verdict is INSUFFICIENT:
             logger.info(
-                "LLM reported insufficient source evidence (language=%s); escalating.",
+                "LLM reported insufficient source evidence (language=%s, "
+                "retrieval_count=%d, top_score=%s, embedder=%s); escalating.",
                 language,
+                len(relevant),
+                top_score,
+                backend,
             )
             return self._fallback(
                 pack,
@@ -298,10 +350,14 @@ class GroundedGuidancePipeline(GuidancePipeline):
             )
 
         steps = tuple(item.text for item in verdict.steps)
-        avoid_text = " ".join(
-            " ".join([pack.phrase("avoid_prefix"), *(item.text for item in verdict.avoid)]).split()
-        )
-        answer_steps = (*steps, avoid_text)
+        answer_steps = steps
+        if verdict.avoid:
+            avoid_text = " ".join(
+                " ".join(
+                    [pack.phrase("avoid_prefix"), *(item.text for item in verdict.avoid)]
+                ).split()
+            )
+            answer_steps = (*steps, avoid_text)
 
         cited_labels: list[str] = []
         for item in (*verdict.steps, *verdict.avoid):
@@ -310,6 +366,16 @@ class GroundedGuidancePipeline(GuidancePipeline):
                     cited_labels.append(label)
         sources = tuple(excerpt_map[label].citation() for label in cited_labels)
 
+        logger.info(
+            "Grounding check passed language=%s retrieval_count=%d top_score=%s "
+            "embedder=%s steps=%d avoid=%d.",
+            language,
+            len(relevant),
+            top_score,
+            backend,
+            len(verdict.steps),
+            len(verdict.avoid),
+        )
         return PipelineResult(
             condition=plan.condition,
             answer_steps=answer_steps,

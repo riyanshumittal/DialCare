@@ -105,6 +105,9 @@ def test_extraction_prompt_keeps_transcript_out_of_system_prompt():
     assert system == EXTRACTION_SYSTEM_PROMPT
     assert injection not in system
     assert "UNTRUSTED DATA" in system
+    # Non-English transcripts must be planned into an English retrieval query.
+    assert "Always write both" in system and "in English" in system
+    assert "Never copy non-English words or script" in system
     payload = json.loads(user)
     assert payload == {"language": "hi", "caller_transcript": injection}
     # The transcript is a single JSON string value, so its own braces/quotes
@@ -156,6 +159,8 @@ def test_answer_system_prompt_requires_sections_citations_and_safety_rules():
         "1 to 3",
         "108 and 112",
         "caller's selected language",
+        "language difference",
+        "Translate their facts",
     ):
         assert phrase in system, f"missing prompt rule: {phrase}"
     payload = json.loads(user)
@@ -236,6 +241,15 @@ def test_validate_answer_accepts_three_items_and_allows_108_and_112():
     assert len(draft.steps) == 3 and len(draft.avoid) == 2
 
 
+def test_validate_answer_accepts_empty_avoid_when_steps_are_grounded():
+    data = _good_answer()
+    data["avoid"] = []
+    draft = validate_answer(data, excerpts=EXCERPTS, language="en")
+    assert draft is not INSUFFICIENT
+    assert len(draft.steps) == 2
+    assert draft.avoid == ()
+
+
 def test_validate_answer_handles_explicit_insufficient_verdict():
     assert validate_answer({"insufficient": True}, excerpts=EXCERPTS, language="en") is INSUFFICIENT
 
@@ -292,7 +306,6 @@ def test_validate_answer_accepts_non_latin_script_for_selected_language():
             ),
             "answer_steps_count",
         ),
-        (lambda d: d.update(avoid=[]), "answer_avoid_count"),
         (
             lambda d: d["avoid"].extend([copy.deepcopy(GOOD_AVOID)] * 3),
             "answer_avoid_count",

@@ -121,6 +121,14 @@ class ChromaRetriever(Retriever):
         self._lock = threading.RLock()
         self._client: Any | None = None
 
+    @property
+    def embedder_name(self) -> str:
+        return self._embedder.name
+
+    @property
+    def embedder_is_fallback(self) -> bool:
+        return bool(getattr(self._embedder, "is_fallback", False))
+
     def _collection(self) -> Any:
         with self._lock:
             if not self._chroma_path.is_dir() or not any(self._chroma_path.iterdir()):
@@ -150,12 +158,21 @@ class ChromaRetriever(Retriever):
             return []
         vector = self._embedder.embed(cleaned, kind="query")
         if not any(vector):
+            logger.info(
+                "Retrieval skipped: query embedding is empty (embedder=%s).",
+                self._embedder.name,
+            )
             return []
 
         with self._lock:
             collection = self._collection()
             try:
                 if collection.count() == 0:
+                    logger.info(
+                        "Retrieval skipped: collection '%s' is empty (embedder=%s).",
+                        self._collection_name,
+                        self._embedder.name,
+                    )
                     return []
                 raw = collection.query(
                     query_embeddings=[vector],
@@ -165,7 +182,14 @@ class ChromaRetriever(Retriever):
             except RetrievalUnavailableError:
                 raise
             except Exception as exc:
-                logger.warning("Chroma query failed (%s)", type(exc).__name__)
+                logger.warning(
+                    "Chroma query failed (%s: %s) embedder=%s dim=%d min_score=%.3f.",
+                    type(exc).__name__,
+                    str(exc)[:200],
+                    self._embedder.name,
+                    len(vector),
+                    min_score,
+                )
                 raise RetrievalUnavailableError(
                     "Could not query the source index.", code="retrieval_query_failed"
                 ) from exc
@@ -204,7 +228,25 @@ class ChromaRetriever(Retriever):
                 )
             )
         results.sort(key=lambda chunk: chunk.score, reverse=True)
-        return results[:top_k]
+        limited = results[:top_k]
+        raw_scores: list[float] = []
+        for distance in distances:
+            try:
+                raw_scores.append(max(-1.0, min(1.0, 1.0 - float(distance))))
+            except (TypeError, ValueError):
+                continue
+        logger.info(
+            "Chroma retrieval candidates=%d returned=%d top_score=%s "
+            "min_score=%.3f top_k=%d embedder=%s fallback=%s.",
+            len(ids),
+            len(limited),
+            round(max(raw_scores), 4) if raw_scores else None,
+            min_score,
+            int(top_k),
+            self._embedder.name,
+            self.embedder_is_fallback,
+        )
+        return limited
 
 
 def build_retriever(settings: Settings) -> ChromaRetriever:

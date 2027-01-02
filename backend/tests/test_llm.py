@@ -276,11 +276,49 @@ def test_gemini_request_shape_and_response_parsing():
         "systemInstruction": {"parts": [{"text": "SYSTEM"}]},
         "contents": [{"role": "user", "parts": [{"text": "USER"}]}],
         "generationConfig": {
-            "temperature": 0,
             "maxOutputTokens": 50,
             "responseMimeType": "application/json",
         },
     }
+    # Gemini 3.x deprecates sampling parameters; never send them.
+    generation_config = request["body"]["generationConfig"]
+    for deprecated in ("temperature", "topP", "top_p", "topK", "top_k"):
+        assert deprecated not in generation_config
+
+
+def test_gemini_ignores_thought_parts_and_thought_signature():
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "text": "internal reasoning that is not JSON",
+                                    "thought": True,
+                                },
+                                {
+                                    "text": '{"condition": "burns", "query": "cool a burn"}',
+                                    "thoughtSignature": "opaque-signature",
+                                },
+                            ],
+                        },
+                        "finishReason": "STOP",
+                    }
+                ]
+            },
+        )
+
+    llm = GeminiLLM(
+        api_key=SECRET_KEY,
+        model="gemini-3.5-flash-lite",
+        transport=httpx.MockTransport(handler),
+    )
+    result = asyncio.run(llm.generate_json(system="s", user="u"))
+    assert result == {"condition": "burns", "query": "cool a burn"}
 
 
 def test_gemini_blocked_or_empty_response_raises_without_leaking_key(caplog):

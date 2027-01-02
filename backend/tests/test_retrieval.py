@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import chromadb
@@ -145,6 +146,22 @@ def test_retrieval_missing_index_or_collection_raises_unavailable(tmp_path):
     with pytest.raises(RetrievalUnavailableError) as excinfo:
         wrong_name.search("burn", top_k=3, min_score=0.0)
     assert excinfo.value.code == "retrieval_collection_missing"
+
+
+def test_chroma_retrieval_logs_count_top_score_and_embedder(tmp_path, caplog):
+    chroma_dir = _build_index(tmp_path / "chroma")
+    retriever = ChromaRetriever(chroma_dir, "firstaid_sources")
+
+    with caplog.at_level(logging.INFO):
+        results = retriever.search("burn under running water", top_k=3, min_score=0.1)
+
+    assert results
+    log_text = caplog.text
+    assert f"returned={len(results)}" in log_text
+    assert f"top_score={round(results[0].score, 4)}" in log_text
+    assert "embedder=lexical-hash-768" in log_text
+    assert "fallback=True" in log_text
+    assert "burn under running water" not in log_text
 
 
 def test_retrieval_empty_collection_returns_empty_list(tmp_path):

@@ -113,6 +113,7 @@ class LexicalEmbedder:
 
     name = LEXICAL_EMBEDDER_NAME
     dim = EMBEDDING_DIM
+    is_fallback = True
 
     def embed(self, text: str, *, kind: str = "passage") -> list[float]:
         return embed_text(text)
@@ -129,6 +130,7 @@ class SentenceTransformerEmbedder:
     def __init__(self, model_name: str, model: Any) -> None:
         self.model_name = model_name
         self.name = f"sentence-transformers:{model_name}"
+        self.is_fallback = False
         self._model = model
         getter = getattr(model, "get_embedding_dimension", None) or getattr(
             model, "get_sentence_embedding_dimension"
@@ -175,6 +177,11 @@ def load_embedder(model_name: str | None = None) -> Embedder:
     )
     name = (configured or "").strip()
     if not name or name.lower() == "lexical":
+        logger.info(
+            "Embedding backend=lexical (%s, dim=%d) selected by configuration.",
+            LEXICAL_EMBEDDER_NAME,
+            EMBEDDING_DIM,
+        )
         return LexicalEmbedder()
 
     with _EMBEDDER_LOCK:
@@ -186,12 +193,19 @@ def load_embedder(model_name: str | None = None) -> Embedder:
 
             model = SentenceTransformer(name, device="cpu")
             embedder: Embedder = SentenceTransformerEmbedder(name, model)
+            logger.info(
+                "Embedding backend=sentence-transformers model=%s dim=%d loaded.",
+                name,
+                embedder.dim,
+            )
         except Exception as exc:  # missing package, no network, bad model name
             logger.warning(
                 "Embedding model '%s' could not be loaded (%s); "
-                "falling back to the offline lexical embedder.",
+                "falling back to the offline lexical embedder (%s, dim=%d).",
                 name,
                 type(exc).__name__,
+                LEXICAL_EMBEDDER_NAME,
+                EMBEDDING_DIM,
             )
             embedder = LexicalEmbedder()
         _EMBEDDER_CACHE[name] = embedder

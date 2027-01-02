@@ -227,11 +227,13 @@ class GeminiLLM(LLMClient):
         self.name = f"gemini:{model_id}"
 
     async def generate(self, *, system: str, user: str, max_tokens: int = 900) -> str:
+        # Gemini 3.x (e.g. gemini-3.5-flash-lite) deprecates sampling parameters
+        # temperature / topP / topK; omit them rather than sending ignored or
+        # eventually rejected fields.
         payload = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {
-                "temperature": 0,
                 "maxOutputTokens": int(max_tokens),
                 "responseMimeType": "application/json",
             },
@@ -261,7 +263,14 @@ class GeminiLLM(LLMClient):
         texts: list[str] = []
         if isinstance(parts, list):
             for part in parts:
-                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                if not isinstance(part, dict):
+                    continue
+                # Thinking models may return internal thought parts alongside the
+                # answer. They are not model output and must not be concatenated
+                # into the JSON body. ``thoughtSignature`` metadata is ignored.
+                if part.get("thought") is True:
+                    continue
+                if isinstance(part.get("text"), str):
                     texts.append(part["text"])
         joined = "".join(texts).strip()
         if not joined:

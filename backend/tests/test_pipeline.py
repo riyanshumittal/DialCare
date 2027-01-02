@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -503,7 +504,7 @@ def test_answer_generation_failure_uses_localized_service_fallback(answer_respon
         lambda d: d["steps"][0].update(evidence=["Wash the burn with soap."]),
         lambda d: d["steps"][0].update(sources=["S9"]),
         lambda d: d["steps"].pop(),
-        lambda d: d.update(avoid=[]),
+        lambda d: d["avoid"].extend([copy.deepcopy(d["avoid"][0])] * 3),
         lambda d: d["steps"][0].update(text="Give paracetamol for the burn."),
         lambda d: d["steps"][0].update(text="Apply 2 mg of cream on the burn."),
         lambda d: d["steps"][0].update(text="You are suffering from a burn."),
@@ -529,6 +530,56 @@ def test_grounding_failure_returns_localized_grounding_fallback_without_advice(m
     for step in result.answer_steps:
         assert "running water" not in step
         assert "108" in step and "112" in step
+
+
+def test_grounding_failure_logs_retrieval_diagnostics_and_exact_reason(caplog):
+    bad_answer = copy.deepcopy(GOOD_ENGLISH_ANSWER)
+    bad_answer["avoid"].extend([copy.deepcopy(bad_answer["avoid"][0])] * 3)
+    llm = FakeLLM([EXTRACTION, bad_answer])
+    retriever = FakeRetriever([BURN_CHUNK])
+    transcript = "I burned my hand on a hot pan"
+
+    with caplog.at_level(logging.INFO):
+        result = _run(_pipeline(llm, retriever), transcript, "en")
+
+    assert result.guidance_mode == GUIDANCE_MODE_GROUNDING_FALLBACK
+    assert result.grounding_note == "rejected:answer_avoid_count"
+    log_text = caplog.text
+    assert "Retrieval count=1 relevant=1 top_score=0.62" in log_text
+    assert "embedder=fake-retriever" in log_text
+    assert "reason=answer_avoid_count" in log_text
+    assert "steps=2 avoid=4" in log_text
+    # Diagnostics must never include the caller transcript or excerpt text.
+    assert transcript not in log_text
+    assert BURN_EXCERPT not in log_text
+
+
+def test_grounded_answer_with_empty_avoid_list_is_accepted():
+    data = copy.deepcopy(GOOD_ENGLISH_ANSWER)
+    data["avoid"] = []
+    llm = FakeLLM([EXTRACTION, data])
+    retriever = FakeRetriever([BURN_CHUNK])
+
+    result = _run(_pipeline(llm, retriever), "I burned my hand", "en")
+
+    assert result.guidance_mode == GUIDANCE_MODE_GROUNDED
+    assert result.grounding_note == "passed"
+    assert result.sources == (BURN_CHUNK.citation(),)
+    assert len(result.answer_steps) == 2
+
+
+def test_insufficient_evidence_logs_retrieval_count_and_top_score(caplog):
+    llm = FakeLLM([EXTRACTION, {"insufficient": True}])
+    retriever = FakeRetriever([BURN_CHUNK])
+
+    with caplog.at_level(logging.INFO):
+        result = _run(_pipeline(llm, retriever), "I burned my hand", "en")
+
+    assert result.guidance_mode == GUIDANCE_MODE_NO_SOURCE
+    assert result.fallback_reason == "insufficient_evidence"
+    assert "retrieval_count=1" in caplog.text
+    assert "top_score=0.62" in caplog.text
+    assert "insufficient source evidence" in caplog.text
 
 
 def test_grounding_failure_in_hindi_is_localized():
